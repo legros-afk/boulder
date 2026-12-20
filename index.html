@@ -51,7 +51,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
 <body>
 <header>
   <h1>Crystal Burrow</h1>
-  <p>Dig with Bob the Miner,, grab the crystals, open the portal, and don't get squashed.</p>
+  <p>Dig with Bob the Miner the cat, grab the crystals, open the portal, and don't get squashed.</p>
 </header>
 <main>
   <section class="box">
@@ -259,7 +259,7 @@ function drawTile(c,x,y,i){
   else if(c==='P'&&!dead){drawBob(X,Y)}
 }
 function drawBob(X,Y){
-  /* Bob the Miner, a cat in mining gear,: hard hat with lamp, overalls, pickaxe */
+  /* Bob the Miner, a cat: hard hat with lamp, overalls, pickaxe */
   const walk=inputDir()>=0?Math.sin(animT*12)*1.5:0;
   cx.save();cx.translate(X+20,Y+22+walk*.5);cx.scale(face,1);
   // tail
