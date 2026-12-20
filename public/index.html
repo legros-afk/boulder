@@ -20,8 +20,11 @@ main{max-width:1280px;margin:0 auto;padding:8px 20px 30px;display:grid;grid-temp
 #hud{display:flex;flex-wrap:wrap;gap:8px 18px;padding:2px 6px 12px;font-weight:600;font-size:18px}
 #hud span b{color:var(--acc);font-weight:700}
 #hud .gem b{color:var(--cy)}
-.stage{position:relative;border-radius:14px;overflow:hidden;background:#000}
-canvas{display:block;width:100%;height:auto;image-rendering:auto}
+.stage{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:960/560;width:min(100%,calc((100vh - 200px)*960/560));margin:0 auto}
+canvas{display:block;width:100%;height:100%}
+#game:fullscreen{border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;padding:12px 18px}
+#game:fullscreen .stage{width:min(100%,calc((100vh - 110px)*960/560))}
+#game:fullscreen #hud,#game:fullscreen .bar{width:min(100%,calc((100vh - 110px)*960/560));margin:0 auto}
 .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:#120a28d9;padding:20px}
 .over[hidden]{display:none}
 .over h2{margin:0;font-size:clamp(28px,4vw,44px);line-height:1.05;color:var(--acc)}
@@ -54,7 +57,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
   <p>Dig with Bob the Miner the cat, grab the crystals, open the portal, and don't get squashed.</p>
 </header>
 <main>
-  <section class="box">
+  <section class="box" id="game">
     <div id="hud">
       <span>Level <b id="hLevel">1</b></span>
       <span class="gem">Crystals <b id="hGems">0/0</b></span>
@@ -67,7 +70,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
       <div class="over" id="ovStart">
         <h2>Crystal Burrow</h2>
         <p>Dig through the soil and collect enough crystals to open the portal. Rocks and crystals fall when nothing is under them, so watch your head. Squash buzzers with a rock to turn them into crystals.</p>
-        <div class="keys"><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move</span><span><kbd>P</kbd> pause</span><span><kbd>R</kbd> give up level</span><span><kbd>M</kbd> sound</span></div>
+        <div class="keys"><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move</span><span><kbd>P</kbd> pause</span><span><kbd>R</kbd> give up level</span><span><kbd>M</kbd> sound</span><span><kbd>F</kbd> full screen</span></div>
         <button id="bStart">Start digging</button>
       </div>
       <div class="over" id="ovMsg" hidden>
@@ -86,7 +89,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
     </div>
     <div class="bar">
       <span id="tip">Tip: a rock resting on Bob's hard hat is safe. A falling one is not.</span>
-      <button class="ghost" id="bMute">Sound on</button>
+      <span><button class="ghost" id="bFull">Full screen</button> <button class="ghost" id="bMute">Sound on</button></span>
     </div>
   </section>
   <aside class="box">
@@ -106,36 +109,51 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
    A steel border is added round every level automatically. */
 const LEVELS=[
  {name:"First Dig",need:12,time:150,map:[
- "P....*..O....#.....*....O....*",
- ".O...*..O....#..O.......O.....",
- "...*....O.......O..*.........*",
- ".###########....O....######...",
- "..*....*.....O.......*....O...",
- "..O..........O...***......O...",
- "...........O.O..............*.",
- "#######.........O....#######..",
- "....*...O.......O.........*...",
- "..O.*...O..*....O...O.....*...",
- "....*.......*.......O.........",
- ".........#########............",
- "..*..O..........*......O...*..",
- ".....O....*...........*O....X."]},
- {name:"Buzzer Den",need:15,time:150,map:[
- "P.....O..*...O.....*....O..*..",
- ".OO...O......O..###########...",
- "..*.......*.....#   B     #.*.",
- ".....O..O.......#         #...",
- ".*...O..O..*....###########...",
- ".....*.......O........O.......",
- "###.....OOO..O...*....O...*...",
- "..#.............***...........",
- "*.#..O....*...O.....O.....O...",
- "..#..O........O.....O.........",
- ".....*...#######.......*......",
- ".O.......#  B  #..O...........",
- ".O..*....#######..O....*....X.",
- "..............*.......*......."]},
- {name:"Rock Fall",need:20,time:160,map:[
+ "P.....*....  ..........*......",
+ "..O.......*  ....O.....*...O..",
+ ".....##.....  .......#####....",
+ "..*..##..O....*.........*.....",
+ ".........O.......O..O.........",
+ "...***.......#.......O....*...",
+ ".............#..*........O....",
+ "..O.....*....#.......*........",
+ ".......###.......O.........*..",
+ "..*...........*..O....###.....",
+ "......O....O.............*....",
+ ".....*O....*.....*...O........",
+ "...........O..*......O....*...",
+ "..*...O..............*......X."]},
+ {name:"Crystal Hall",need:14,time:150,map:[
+ "P.....O.O.O.O.O.O.O.O.........",
+ "......*.*.*.*.*.*.*.*.........",
+ "..............................",
+ "..###....................###..",
+ "..#*#..OO............OO..#*#..",
+ "..#.#..**....    ....**..#.#..",
+ ".......OO....    ....OO.......",
+ ".............    .............",
+ "..*.....O..............O...*..",
+ ".......###.....**.....###.....",
+ "..O.........O..OO..O.........O",
+ "..*.........*......*.........*",
+ ".....#####......X.....#####...",
+ ".............................."]},
+ {name:"Buzzer Tunnels",need:13,time:160,map:[
+ "P.......O.......O.......O.....",
+ "........*.......*.......*.....",
+ "....###########...######......",
+ ".....O.O.O.O..........O.O.....",
+ "..............................",
+ ".....    B     ....   B   ....",
+ ".....          ....       ....",
+ "..*..##########....#######..*.",
+ "..*.........*.......*.......*.",
+ "..O..O..O.......O......O..O...",
+ "....*.....*..*.....*....*.....",
+ ".##########..####..##########.",
+ "...*....*.....OO.....*....*...",
+ "...O....O.....**.....O....O..X"]},
+ {name:"Rock Fall",need:22,time:170,map:[
  "P.OOOOOO....*.....OOOO....*...",
  "..******....*.....****........",
  "..OOOOOO..........OOOO...*....",
@@ -149,7 +167,22 @@ const LEVELS=[
  "....O.....   .....O....   ....",
  "..***.... B  ....**...  B ....",
  "..OOO.....   .....OO..   ....X",
- ".......*..........*..........."]}
+ ".......*..........*..........."]},
+ {name:"Crystal Maze",need:16,time:180,map:[
+ "P.#......#.....*#.....#......*",
+ "..#.**...#..O...#..O..#..**...",
+ "..#..O...#..*...#.....#...O...",
+ "..####.......####..####..####.",
+ ".....#..*.......*.....#.......",
+ ".*...#..O..###..O..*..#..*....",
+ ".O...####..#*#.....####..O....",
+ "...........#O#................",
+ ".####..*.........*...O..####..",
+ "....#..O..#####..O...*..#.*...",
+ ".*..#.....#***#.........#.O...",
+ ".O..####..#...#..####...####..",
+ ".....*....##.##.....*......*..",
+ "..*......O.....O...........X.O"]}
 ];
 
 const T=40,VW=24,VH=14,STEP=200; // STEP = milliseconds per move: bigger is slower
@@ -327,12 +360,17 @@ addEventListener('keydown',e=>{
   else if(e.code==='KeyP'&&(state==='play'||state==='pause')){state=state==='play'?'pause':'play'}
   else if(e.code==='KeyR'&&state==='play'&&!dead){killPlayer()}
   else if(e.code==='KeyM'){toggleMute()}
+  else if(e.code==='KeyF'){toggleFull()}
+  else if(e.code==='Space'&&state==='play'){e.preventDefault()}
 });
 addEventListener('keyup',e=>{if(e.code in KEYS){const d=KEYS[e.code],k=held.indexOf(d);if(k>=0)held.splice(k,1)}});
 addEventListener('blur',()=>{held.length=0;if(state==='play')state='pause'});
 function toggleMute(){muted=!muted;$('bMute').textContent=muted?'Sound off':'Sound on'}
 $('bMute').addEventListener('click',()=>{audio();toggleMute()});
-function newGame(){score=0;lives=3;lvl=0;loop=0;loadLevel(0);state='play';$('ovStart').hidden=true;$('ovName').hidden=true;cv.focus()}
+function toggleFull(){const el=$('game');try{if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen().catch(()=>{})}catch(e){}}
+$('bFull').addEventListener('click',toggleFull);
+document.addEventListener('fullscreenchange',()=>{$('bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
+function newGame(){score=0;lives=3;lvl=0;loop=0;loadLevel(0);state='play';$('ovStart').hidden=true;$('ovName').hidden=true;$('game').scrollIntoView({block:'center'});cv.focus()}
 $('bStart').addEventListener('click',()=>{audio();newGame()});
 
 /* ---------- leaderboard ----------
