@@ -20,11 +20,27 @@ main{max-width:1280px;margin:0 auto;padding:8px 20px 30px;display:grid;grid-temp
 #hud{display:flex;flex-wrap:wrap;gap:8px 18px;padding:2px 6px 12px;font-weight:600;font-size:18px}
 #hud span b{color:var(--acc);font-weight:700}
 #hud .gem b{color:var(--cy)}
-.stage{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:960/560;width:min(100%,calc((100vh - 200px)*960/560));margin:0 auto}
+:root{--ar:1.7143}
+.stage{position:relative;border-radius:14px;overflow:hidden;background:#000;aspect-ratio:var(--ar);width:min(100%,calc((100vh - 200px)*var(--ar)));margin:0 auto;touch-action:none}
+#pad{display:none;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(3,64px);gap:8px;justify-content:center;padding:14px 0 4px;touch-action:none;user-select:none;-webkit-user-select:none}
+#pad button{min-height:0;padding:0;font-size:28px;border-radius:16px;touch-action:none}
+#pad .mid{font-size:15px;background:#3d2680;color:var(--ink);box-shadow:0 4px 0 #0c0620}
+body.phone #pad{display:grid}
+body.phone header{padding:10px 12px 4px}body.phone header p{display:none}
+body.phone main{padding:6px 8px 20px;gap:12px}
+body.phone .box{padding:8px;border-radius:16px}
+body.phone #hud{font-size:15px;gap:2px 12px;padding:2px 4px 8px}
+body.phone .stage{width:min(100%,calc((100svh - 330px)*var(--ar)))}
+body.phone .over{gap:8px;padding:12px;overflow:auto;justify-content:safe center}
+body.phone .over p{font-size:14px}
+body.phone .over h2{font-size:28px}
+body.phone .pc-only{display:none}
+body:not(.phone) .phone-only{display:none}
+.choose{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 canvas{display:block;width:100%;height:100%}
 #game:fullscreen{border-radius:0;box-shadow:none;display:flex;flex-direction:column;justify-content:center;padding:12px 18px}
-#game:fullscreen .stage{width:min(100%,calc((100vh - 110px)*960/560))}
-#game:fullscreen #hud,#game:fullscreen .bar{width:min(100%,calc((100vh - 110px)*960/560));margin:0 auto}
+#game:fullscreen .stage{width:min(100%,calc((100vh - 110px)*var(--ar)))}
+#game:fullscreen #hud,#game:fullscreen .bar{width:min(100%,calc((100vh - 110px)*var(--ar)));margin:0 auto}
 .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:#120a28d9;padding:20px}
 .over[hidden]{display:none}
 .over h2{margin:0;font-size:clamp(28px,4vw,44px);line-height:1.05;color:var(--acc)}
@@ -69,8 +85,10 @@ li.me{background:#ff4fa344;outline:2px solid var(--hot)}
       <div class="over" id="ovStart">
         <h2>Crystal Burrow</h2>
         <p>Dig through the soil and collect enough crystals to open the portal. Rocks and crystals fall when nothing is under them, so watch your head. Squash buzzers with a rock to turn them into crystals.</p>
-        <div class="keys"><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move</span><span><kbd>P</kbd> pause</span><span><kbd>R</kbd> give up level</span><span><kbd>M</kbd> sound</span><span><kbd>F</kbd> full screen</span></div>
-        <button id="bStart">Start digging</button>
+        <div class="keys pc-only"><span><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd> or <kbd>WASD</kbd> move</span><span><kbd>P</kbd> pause</span><span><kbd>R</kbd> give up level</span><span><kbd>M</kbd> sound</span><span><kbd>F</kbd> full screen</span></div>
+        <p class="phone-only">Drag your finger on the cave to move Bob, or hold the arrow buttons.</p>
+        <p>Where are you playing?</p>
+        <div class="choose"><button id="bPC">On a computer</button><button id="bPhone">On a phone</button></div>
       </div>
       <div class="over" id="ovMsg" hidden>
         <h2 id="mTitle"></h2>
@@ -86,9 +104,14 @@ li.me{background:#ff4fa344;outline:2px solid var(--hot)}
         <p id="nErr"></p>
       </form>
     </div>
+    <div id="pad" aria-label="Arrow buttons">
+      <span></span><button data-d="0" aria-label="Up">▲</button><span></span>
+      <button data-d="3" aria-label="Left">◀</button><button class="mid" id="bPause">Pause</button><button data-d="1" aria-label="Right">▶</button>
+      <span></span><button data-d="2" aria-label="Down">▼</button><span></span>
+    </div>
     <div class="bar">
       <span id="tip">Tip: a rock resting on Bob's hard hat is safe. A falling one is not.</span>
-      <span><button class="ghost" id="bFull">Full screen</button> <button class="ghost" id="bMute">Sound on</button></span>
+      <span><button class="ghost pc-only" id="bFull">Full screen</button> <button class="ghost" id="bMute">Sound on</button></span>
     </div>
   </section>
   <aside class="box">
@@ -408,7 +431,7 @@ const LEVELS=[
  ".O.O.*.OO...OO...*OO*..OO....X"]}
 ];
 
-const T=40,VW=24,VH=14,STEP=200; // STEP = milliseconds per move: bigger is slower
+const T=40,STEP=200;let VW=24,VH=14; // STEP = milliseconds per move: bigger is slower
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let mv=new Int32Array(1),W,H,g,fall,bdir,px,py,face=1,gems,need,timeLeft,score=0,lives=3,lvl=0,loop=0;
@@ -593,8 +616,35 @@ $('bMute').addEventListener('click',()=>{audio();toggleMute()});
 function toggleFull(){const el=$('game'),d=document;try{if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);r&&r.catch&&r.catch(()=>{$('tip').textContent='This browser blocked full screen. Try pressing F11 instead.'})}}catch(e){$('tip').textContent='This browser blocked full screen. Try pressing F11 instead.'}}
 $('bFull').addEventListener('click',e=>{toggleFull();e.currentTarget.blur()});
 document.addEventListener('fullscreenchange',()=>{$('bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
-function newGame(){score=0;lives=3;lvl=0;loop=0;loadLevel(0);state='play';$('ovStart').hidden=true;$('ovName').hidden=true;$('game').scrollIntoView({block:'center'});cv.focus()}
-$('bStart').addEventListener('click',()=>{audio();newGame()});
+function newGame(){score=0;lives=3;lvl=0;loop=0;loadLevel(0);state='play';$('ovStart').hidden=true;$('ovName').hidden=true;$('game').scrollIntoView({block:phone?'start':'center'});cv.focus()}
+let phone=false;
+function setView(){
+  if(phone){const port=innerHeight>=innerWidth;VW=port?9:15;VH=port?11:8}else{VW=24;VH=14}
+  if(cv.width!==VW*T||cv.height!==VH*T){cv.width=VW*T;cv.height=VH*T}
+  document.documentElement.style.setProperty('--ar',(VW/VH).toFixed(4));
+}
+function setMode(m){phone=m;document.body.classList.toggle('phone',m);try{localStorage.setItem('cb-mode',m?'phone':'pc')}catch(e){}setView()}
+addEventListener('resize',()=>{if(phone)setView()});
+$('bPC').addEventListener('click',()=>{audio();setMode(false);newGame()});
+$('bPhone').addEventListener('click',()=>{audio();setMode(true);newGame()});
+{let saved=null;try{saved=localStorage.getItem('cb-mode')}catch(e){}
+ setMode(saved?saved==='phone':matchMedia('(pointer:coarse)').matches)}
+/* phone: hold arrow buttons */
+function press(d){if(!held.includes(d)){if(!held.length&&state==='play'&&acc<STEP*.5)acc=STEP;held.push(d)}}
+function release(d){const k=held.indexOf(d);if(k>=0)held.splice(k,1)}
+for(const b of document.querySelectorAll('#pad [data-d]')){const d=+b.dataset.d;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();audio();b.setPointerCapture?.(e.pointerId);press(d)});
+  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>release(d));
+  b.addEventListener('contextmenu',e=>e.preventDefault());}
+$('bPause').addEventListener('click',()=>{if(state==='play'||state==='pause')state=state==='play'?'pause':'play'});
+/* phone: drag on the cave */
+{let sx=0,sy=0,id=null,cur=-1;
+ cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')return;id=e.pointerId;sx=e.clientX;sy=e.clientY;cur=-1;cv.setPointerCapture?.(id);audio()});
+ cv.addEventListener('pointermove',e=>{if(e.pointerId!==id)return;const dx=e.clientX-sx,dy=e.clientY-sy;if(Math.hypot(dx,dy)<18)return;
+   const d=Math.abs(dx)>Math.abs(dy)?(dx>0?1:3):(dy>0?2:0);if(d!==cur){if(cur>=0)release(cur);cur=d;press(d)}
+   if(Math.hypot(dx,dy)>60){sx=e.clientX-dx*.5;sy=e.clientY-dy*.5}});
+ const end=e=>{if(e.pointerId!==id)return;if(cur>=0)release(cur);cur=-1;id=null};
+ cv.addEventListener('pointerup',end);cv.addEventListener('pointercancel',end);}
 
 /* ---------- leaderboard ----------
    On boulder.figaroprojects.com it talks to /api/scores (Cloudflare).
@@ -637,7 +687,7 @@ $('ovName').addEventListener('submit',async e=>{
 });
 $('initials').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,3)});
 $('bSkip').addEventListener('click',()=>{$('ovName').hidden=true;showStart()});
-function showStart(){state='title';$('ovStart').hidden=false;$('bStart').textContent='Play again'}
+function showStart(){state='title';$('ovStart').hidden=false}
 
 window.claude?.hot?.snapshot?.(()=>({lvl,score,lives,loop,playing:state==='play'||state==='pause'}));
 function boot(d){if(d&&d.playing){lvl=d.lvl|0;score=d.score|0;lives=d.lives|0||3;loop=d.loop|0;loadLevel(lvl);$('ovStart').hidden=true;state='pause'}else loadLevel(0);hud();requestAnimationFrame(frame);initLB()}
