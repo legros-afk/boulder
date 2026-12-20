@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crystal Burrow</title>
-<meta name="claude:search" content="Crystal Burrow is a colourful cave-digging puzzle game for the browser. You steer Pip the mole-bot with the arrow keys, dig through soil, dodge falling rocks and spiky buzzers, and collect crystals to open the exit portal. A monthly top 50 leaderboard with three-letter names sits beside the neon cave. It plays like classic boulder-and-gem digging arcade games.">
+<meta name="claude:search" content="Crystal Burrow is a colourful cave-digging puzzle game for the browser. You steer Pip the miner cat with the arrow keys, dig through soil, dodge falling rocks and spiky buzzers, and collect crystals to open the exit portal. A monthly top 50 leaderboard with three-letter names sits beside the neon cave. It plays like classic boulder-and-gem digging arcade games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -51,7 +51,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
 <body>
 <header>
   <h1>Crystal Burrow</h1>
-  <p>Dig with Pip the mole-bot, grab the crystals, open the portal, and don't get squashed.</p>
+  <p>Dig with Pip the miner cat, grab the crystals, open the portal, and don't get squashed.</p>
 </header>
 <main>
   <section class="box">
@@ -85,7 +85,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
       </form>
     </div>
     <div class="bar">
-      <span id="tip">Tip: a rock resting on Pip is safe. A falling one is not.</span>
+      <span id="tip">Tip: a rock resting on Pip's hard hat is safe. A falling one is not.</span>
       <button class="ghost" id="bMute">Sound on</button>
     </div>
   </section>
@@ -155,8 +155,8 @@ const LEVELS=[
 const T=40,VW=24,VH=14,STEP=135;
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
-let W,H,g,fall,bdir,px,py,face=1,gems,need,timeLeft,score=0,lives=3,lvl=0,loop=0;
-let state='title',exitOpen=false,dead=false,acc=0,last=0,tSec=0,camX=0,camY=0,parts=[],shake=0,animT=0;
+let mv=new Int32Array(1),W,H,g,fall,bdir,px,py,face=1,gems,need,timeLeft,score=0,lives=3,lvl=0,loop=0;
+let swing=0,swung=0,state='title',exitOpen=false,dead=false,acc=0,last=0,tSec=0,camX=0,camY=0,parts=[],shake=0,animT=0;
 const held=[];
 
 /* ---------- sound (tiny synth, no files) ---------- */
@@ -173,13 +173,14 @@ const sfx={
  open:()=>[523,659,784,1047].forEach((f,i)=>tone(f,.15,'square',.07,0,i*.09)),
  win:()=>[523,659,784,1047,1319].forEach((f,i)=>tone(f,.2,'triangle',.1,0,i*.1)),
  die:()=>tone(440,.7,'square',.08,60),
- tick:()=>tone(1500,.03,'square',.03)
+ tick:()=>tone(1500,.03,'square',.03),
+ clink:()=>{tone(1800,.06,'square',.05);tone(2400,.05,'triangle',.04,0,.02)}
 };
 
 /* ---------- level setup ---------- */
 function loadLevel(n){
   const L=LEVELS[n%LEVELS.length],rows=L.map,iw=Math.max(...rows.map(r=>r.length));
-  W=iw+2;H=rows.length+2;g=new Array(W*H).fill('W');fall=new Uint8Array(W*H);bdir=new Int8Array(W*H);
+  W=iw+2;H=rows.length+2;g=new Array(W*H).fill('W');mv=new Int32Array(W*H).fill(-1);fall=new Uint8Array(W*H);bdir=new Int8Array(W*H);
   rows.forEach((r,y)=>{for(let x=0;x<iw;x++){const c=r[x]??'.';g[(y+1)*W+x+1]=c;if(c==='P'){px=x+1;py=y+1}}});
   need=L.need+loop*3;timeLeft=Math.max(60,L.time-loop*20);gems=0;exitOpen=false;dead=false;face=1;parts=[];
   for(let i=0;i<g.length;i++)if(g[i]==='B')bdir[i]=3;
@@ -194,13 +195,14 @@ function inputDir(){const k=held[held.length-1];return k===undefined?-1:k}
 function movePlayer(){
   if(dead)return;const d=inputDir();if(d<0)return;
   const nx=px+DX[d],ny=py+DY[d],i=ny*W+nx,c=g[i];if(d===1)face=1;if(d===3)face=-1;
-  if(c===' '||c==='.'){if(c==='.')sfx.dig();go(nx,ny)}
+  if(c===' '||c==='.'){if(c==='.'){sfx.dig();swing=1;burst(nx,ny,'#c46a3a',5)}go(nx,ny)}
   else if(c==='*'){gems++;score+=gems>need?20:10;sfx.gem();burst(nx,ny,'#3ee6d5',10);if(gems===need&&!exitOpen){exitOpen=true;sfx.open();shake=6}go(nx,ny);hud()}
   else if(c==='X'&&exitOpen){g[py*W+px]=' ';px=nx;py=ny;levelDone()}
-  else if(c==='O'&&(d===1||d===3)&&g[i+DX[d]]===' '&&!fall[i]){g[i+DX[d]]='O';g[i]=' ';sfx.push();go(nx,ny)}
+  else if(c==='O'&&(d===1||d===3)&&g[i+DX[d]]===' '&&!fall[i]){g[i+DX[d]]='O';g[i]=' ';mv[i+DX[d]]=i;sfx.push();go(nx,ny)}
   else if(c==='B')killPlayer();
+  else if((c==='#'||c==='W'||c==='O')&&swing<=0&&animT-swung>.35){swing=1;swung=animT;sfx.clink();burst(nx,ny,'#fff7e8',3)}
 }
-function go(nx,ny){g[py*W+px]=' ';px=nx;py=ny;g[py*W+px]='P'}
+function go(nx,ny){const f=py*W+px;g[f]=' ';px=nx;py=ny;g[py*W+px]='P';mv[py*W+px]=f}
 const round=c=>c==='O'||c==='*'||c==='#';
 function physics(){
   const moved=new Uint8Array(W*H);
@@ -208,11 +210,11 @@ function physics(){
     const i=y*W+x;if(moved[i])continue;const c=g[i];
     if(c==='O'||c==='*'){
       const b=g[i+W];
-      if(b===' '){g[i+W]=c;g[i]=' ';fall[i+W]=1;fall[i]=0;moved[i+W]=1}
+      if(b===' '){g[i+W]=c;g[i]=' ';fall[i+W]=1;fall[i]=0;moved[i+W]=1;mv[i+W]=i}
       else if(fall[i]&&b==='P'){fall[i]=0;killPlayer()}
       else if(fall[i]&&b==='B'){fall[i]=0;explode(x,y+1,'*')}
-      else if(round(b)&&g[i-1]===' '&&g[i+W-1]===' '){g[i-1]=c;g[i]=' ';fall[i-1]=1;fall[i]=0;moved[i-1]=1}
-      else if(round(b)&&g[i+1]===' '&&g[i+W+1]===' '){g[i+1]=c;g[i]=' ';fall[i+1]=1;fall[i]=0;moved[i+1]=1}
+      else if(round(b)&&g[i-1]===' '&&g[i+W-1]===' '){g[i-1]=c;g[i]=' ';fall[i-1]=1;fall[i]=0;moved[i-1]=1;mv[i-1]=i}
+      else if(round(b)&&g[i+1]===' '&&g[i+W+1]===' '){g[i+1]=c;g[i]=' ';fall[i+1]=1;fall[i]=0;moved[i+1]=1;mv[i+1]=i}
       else{if(fall[i]){c==='O'?sfx.land():sfx.tick()}fall[i]=0}
     }else if(c==='B'){
       for(let k=0;k<4;k++)if(g[i+DX[k]+DY[k]*W]==='P'){killPlayer();break}
@@ -220,7 +222,7 @@ function physics(){
       let d=bdir[i];const L=(d+3)%4;let nd=-1;
       if(g[i+DX[L]+DY[L]*W]===' ')nd=L;else if(g[i+DX[d]+DY[d]*W]===' ')nd=d;
       if(nd<0){bdir[i]=(d+1)%4;continue}
-      const j=i+DX[nd]+DY[nd]*W;g[j]='B';g[i]=' ';bdir[j]=nd;moved[j]=1;
+      const j=i+DX[nd]+DY[nd]*W;g[j]='B';g[i]=' ';bdir[j]=nd;moved[j]=1;mv[j]=i;
     }
   }
 }
@@ -257,23 +259,52 @@ function drawTile(c,x,y,i){
   else if(c==='P'&&!dead){drawPip(X,Y)}
 }
 function drawPip(X,Y){
-  cx.save();cx.translate(X+20,Y+21+Math.sin(animT*10)*(inputDir()>=0?1.5:0));cx.scale(face,1);
-  cx.fillStyle='#ff8a3d';cx.beginPath();cx.moveTo(12,-2);cx.lineTo(21,2);cx.lineTo(12,6);cx.fill();
-  cx.fillStyle='#ffd23f';cx.beginPath();cx.ellipse(0,2,15,15,0,0,7);cx.fill();
-  cx.fillStyle='#f0a800';cx.beginPath();cx.ellipse(0,10,11,6,0,0,Math.PI);cx.fill();
-  cx.fillStyle='#3ee6d5';cx.strokeStyle='#2a1858';cx.lineWidth=2.5;for(const ex of[-3,8]){cx.beginPath();cx.arc(ex,-3,5,0,7);cx.fill();cx.stroke()}
-  cx.fillStyle='#2a1858';cx.fillRect(-10,-5,3,3);cx.beginPath();cx.arc(-2,-3,1.8,0,7);cx.arc(9,-3,1.8,0,7);cx.fill();
-  cx.fillStyle='#ff4fa3';cx.beginPath();cx.arc(0,-16,3.5,0,7);cx.fill();cx.fillStyle='#2a1858';cx.fillRect(-1,-14,2,4);
+  /* Pip the miner cat: hard hat with lamp, overalls, pickaxe */
+  const walk=inputDir()>=0?Math.sin(animT*12)*1.5:0;
+  cx.save();cx.translate(X+20,Y+22+walk*.5);cx.scale(face,1);
+  // tail
+  cx.strokeStyle='#e0741f';cx.lineWidth=4.5;cx.lineCap='round';cx.beginPath();cx.moveTo(-9,10);cx.quadraticCurveTo(-21,8+Math.sin(animT*4)*3,-17,-4);cx.stroke();
+  // body + overalls
+  cx.fillStyle='#f28c28';cx.beginPath();cx.ellipse(0,10,11,8,0,0,7);cx.fill();
+  cx.fillStyle='#2f6fde';rr(-8,6,16,11,4);cx.fill();cx.fillRect(-6,3,3,5);cx.fillRect(3,3,3,5);
+  cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(-4.5,7,1.4,0,7);cx.arc(4.5,7,1.4,0,7);cx.fill();
+  // feet
+  cx.fillStyle='#5a3418';cx.beginPath();cx.ellipse(-5+walk,17,4,2.5,0,0,7);cx.ellipse(6-walk,17,4,2.5,0,0,7);cx.fill();
+  // head
+  cx.fillStyle='#f28c28';cx.beginPath();cx.arc(3,-4,11,0,7);cx.fill();
+  cx.beginPath();cx.moveTo(-6,-9);cx.lineTo(-7,-19);cx.lineTo(1,-13);cx.fill();
+  cx.beginPath();cx.moveTo(8,-12);cx.lineTo(14,-19);cx.lineTo(14,-8);cx.fill();
+  cx.fillStyle='#c2561a';cx.fillRect(-7,-4,4,2);cx.fillRect(-7,0,4,2);
+  // face
+  cx.fillStyle='#fff1dc';cx.beginPath();cx.ellipse(8,1,6,4.5,0,0,7);cx.fill();
+  cx.fillStyle='#7cf27c';cx.beginPath();cx.ellipse(4,-4,2.6,3.2,0,0,7);cx.ellipse(10,-4,2.6,3.2,0,0,7);cx.fill();
+  cx.fillStyle='#1a1030';cx.fillRect(3.4,-6.5,1.3,5);cx.fillRect(9.4,-6.5,1.3,5);
+  cx.fillStyle='#ff6fa8';cx.beginPath();cx.moveTo(11,-.5);cx.lineTo(14,-.5);cx.lineTo(12.5,1.5);cx.fill();
+  cx.strokeStyle='#fff7e8';cx.lineWidth=1;cx.beginPath();cx.moveTo(13,2);cx.lineTo(20,0);cx.moveTo(13,3);cx.lineTo(20,4);cx.stroke();
+  // hard hat + lamp
+  cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(3,-9,10.5,Math.PI,0);cx.fill();cx.fillRect(-9,-10,25,3);
+  cx.fillStyle='#e0a800';cx.fillRect(1,-19,4,9);
+  cx.fillStyle='#fffbe0';cx.beginPath();cx.arc(12,-13,3,0,7);cx.fill();
+  cx.fillStyle='rgba(255,246,180,.18)';cx.beginPath();cx.moveTo(13,-15);cx.lineTo(40,-24);cx.lineTo(40,-2);cx.lineTo(13,-11);cx.fill();
+  // pickaxe: rests over the shoulder, swings forward when digging
+  const sw=swing>0?Math.sin((1-swing)*Math.PI):0;
+  cx.save();cx.translate(9,6);cx.rotate(-1.9+sw*2.6);
+  cx.strokeStyle='#8a5a2b';cx.lineWidth=3.5;cx.beginPath();cx.moveTo(0,0);cx.lineTo(0,-19);cx.stroke();
+  cx.strokeStyle='#cfd6f0';cx.lineWidth=4;cx.beginPath();cx.moveTo(-9,-15);cx.quadraticCurveTo(0,-23,9,-15);cx.stroke();
+  cx.fillStyle='#f28c28';cx.beginPath();cx.arc(0,-1,3.2,0,7);cx.fill();
+  cx.restore();
   cx.restore();
 }
 function draw(){
   const tx=Math.max(0,Math.min(W-VW,px-VW/2+.5)),ty=Math.max(0,Math.min(H-VH,py-VH/2+.5));
-  camX+=(tx-camX)*.12;camY+=(ty-camY)*.12;
+  camX+=(tx-camX)*.08;camY+=(ty-camY)*.08;
   cx.save();const sx=shake?(Math.random()-.5)*shake:0,sy=shake?(Math.random()-.5)*shake:0;shake=Math.max(0,shake-.5);
   cx.fillStyle='#1a0d36';cx.fillRect(0,0,cv.width,cv.height);
   cx.translate(Math.round(-camX*T+sx),Math.round(-camY*T+sy));
   const x0=Math.floor(camX),y0=Math.floor(camY);
-  for(let y=y0;y<=Math.min(H-1,y0+VH);y++)for(let x=x0;x<=Math.min(W-1,x0+VW);x++){const i=y*W+x,c=g[i];if(c===' '||c==='P'||c==='B'||c==='*'||c==='O'||c==='X'){cx.fillStyle=(x+y)%2?'#22114a':'#1e0f42';cx.fillRect(x*T,y*T,T,T)}drawTile(c,x,y,i)}
+  const a=state==='play'?Math.min(1,acc/STEP):1,ease=a,OBJ='OP*BX',objs=[];
+  for(let y=Math.max(0,y0-1);y<=Math.min(H-1,y0+VH+1);y++)for(let x=Math.max(0,x0-1);x<=Math.min(W-1,x0+VW+1);x++){const i=y*W+x,c=g[i];if(c===' '||OBJ.includes(c)){cx.fillStyle=(x+y)%2?'#22114a':'#1e0f42';cx.fillRect(x*T,y*T,T,T)}if(OBJ.includes(c))objs.push(i);else drawTile(c,x,y,i)}
+  for(const i of objs){const x=i%W,y=(i-x)/W,f=mv[i];let dx=x,dy=y;if(f>=0&&f!==i){const fx=f%W,fy=(f-fx)/W;dx=fx+(x-fx)*ease;dy=fy+(y-fy)*ease}drawTile(g[i],dx,dy,i)}
   for(const p of parts){cx.globalAlpha=Math.max(0,p.l);cx.fillStyle=p.c;cx.fillRect(p.x-3,p.y-3,6,6)}cx.globalAlpha=1;
   cx.restore();
   if(state==='pause'){cx.fillStyle='#120a28b0';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#ffd23f';cx.font='700 48px Fredoka,sans-serif';cx.textAlign='center';cx.fillText('Paused',cv.width/2,cv.height/2);cx.font='600 20px Fredoka,sans-serif';cx.fillStyle='#c9b8ff';cx.fillText('Press P to carry on',cv.width/2,cv.height/2+36)}
@@ -281,10 +312,10 @@ function draw(){
 function frame(t){
   const dt=Math.min(100,t-(last||t));last=t;animT+=dt/1000;
   if(state==='play'){
-    acc+=dt;while(acc>=STEP){acc-=STEP;movePlayer();physics()}
+    acc+=dt;while(acc>=STEP){acc-=STEP;mv.fill(-1);movePlayer();physics()}
     if(!dead){timeLeft-=dt/1000;if(Math.ceil(timeLeft)!==tSec){tSec=Math.ceil(timeLeft);hud();if(tSec<=10&&tSec>0)sfx.tick()}if(timeLeft<=0){timeLeft=0;killPlayer()}}
   }
-  for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.3;p.l-=dt/700}parts=parts.filter(p=>p.l>0);
+  swing=Math.max(0,swing-dt/180);for(const p of parts){p.x+=p.vx;p.y+=p.vy;p.vy+=.3;p.l-=dt/700}parts=parts.filter(p=>p.l>0);
   if(g)draw();requestAnimationFrame(frame);
 }
 
@@ -292,7 +323,7 @@ function frame(t){
 const KEYS={ArrowUp:0,KeyW:0,ArrowRight:1,KeyD:1,ArrowDown:2,KeyS:2,ArrowLeft:3,KeyA:3};
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT')return;
-  if(e.code in KEYS){e.preventDefault();const d=KEYS[e.code];if(!held.includes(d))held.push(d);audio()}
+  if(e.code in KEYS){e.preventDefault();const d=KEYS[e.code];if(!held.includes(d)){if(!held.length&&state==='play'&&acc<STEP*.5)acc=STEP;held.push(d)}audio()}
   else if(e.code==='KeyP'&&(state==='play'||state==='pause')){state=state==='play'?'pause':'play'}
   else if(e.code==='KeyR'&&state==='play'&&!dead){killPlayer()}
   else if(e.code==='KeyM'){toggleMute()}
