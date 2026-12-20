@@ -152,7 +152,7 @@ const LEVELS=[
  ".......*..........*..........."]}
 ];
 
-const T=40,VW=24,VH=14,STEP=135;
+const T=40,VW=24,VH=14,STEP=200; // STEP = milliseconds per move: bigger is slower
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const $=id=>document.getElementById(id);
 let mv=new Int32Array(1),W,H,g,fall,bdir,px,py,face=1,gems,need,timeLeft,score=0,lives=3,lvl=0,loop=0;
