@@ -1,5 +1,6 @@
-// Cloudflare Pages Function: monthly top 50 leaderboard for Crystal Burrow.
-// Needs a KV namespace bound to this Pages project with the variable name SCORES.
+// Cloudflare Worker for Bob the Miner / Crystal Burrow.
+// Serves the game from ./public and a monthly top 50 leaderboard at /api/scores.
+// Leaderboard data lives in the KV namespace bound as SCORES (see wrangler.jsonc).
 // Each month gets its own key (lb:2026-12), so the board resets on the 1st (UTC).
 
 const MAX = 50;
@@ -12,16 +13,11 @@ const json = (body, status = 200) =>
     status,
     headers: { "content-type": "application/json", "cache-control": "no-store" },
   });
+const read = async (env) => (await env.SCORES.get(monthKey(), "json")) || [];
 
-async function read(env) {
-  return (await env.SCORES.get(monthKey(), "json")) || [];
-}
-
-export async function onRequestGet({ env }) {
-  return json({ month: monthKey().slice(3), scores: await read(env) });
-}
-
-export async function onRequestPost({ request, env }) {
+async function scores(request, env) {
+  if (request.method === "GET") return json({ month: monthKey().slice(3), scores: await read(env) });
+  if (request.method !== "POST") return json({ error: "method not allowed" }, 405);
   let body;
   try {
     body = await request.json();
@@ -36,11 +32,19 @@ export async function onRequestPost({ request, env }) {
   if (level < 1 || level > 999) return json({ error: "bad level" }, 400);
 
   const id = crypto.randomUUID();
-  const scores = await read(env);
-  scores.push({ id, name, score, level, at: Date.now() });
-  scores.sort((a, b) => b.score - a.score || a.at - b.at);
-  const top = scores.slice(0, MAX);
-  // Keep old months for 400 days, then KV drops them.
+  const list = await read(env);
+  list.push({ id, name, score, level, at: Date.now() });
+  list.sort((a, b) => b.score - a.score || a.at - b.at);
+  const top = list.slice(0, MAX);
+  // Old months expire after about 400 days.
   await env.SCORES.put(monthKey(), JSON.stringify(top), { expirationTtl: 60 * 60 * 24 * 400 });
   return json({ id, scores: top });
 }
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+    if (url.pathname === "/api/scores") return scores(request, env);
+    return env.ASSETS.fetch(request);
+  },
+};

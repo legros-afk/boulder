@@ -1,16 +1,16 @@
-# Putting Crystal Burrow on boulder.figaroprojects.com (Cloudflare Pages)
+# Putting the game on boulder.figaroprojects.com (Cloudflare Workers)
 
 Files:
-- `index.html`: the whole game (graphics, sound, levels).
-- `functions/api/scores.js`: the leaderboard, a Cloudflare Pages Function at `/api/scores`.
+- `public/index.html`: the whole game (graphics, sound, levels).
+- `src/worker.js`: serves the game and the leaderboard at `/api/scores`.
+- `wrangler.jsonc`: Worker settings. `name` must match the Worker's name in the Cloudflare dashboard.
 
-## One-time setup in the Cloudflare dashboard
-1. **Storage & Databases → KV → Create namespace**, name it `crystal-burrow-scores`.
-2. **Workers & Pages → Create → Pages → Upload assets** (or connect a GitHub repo later). Project name e.g. `crystal-burrow`. Upload this whole `game` folder, keeping `functions/` beside `index.html`.
-   - Note: drag-and-drop upload does not run Functions. Use Wrangler instead (step 2b) or a Git repo.
-   - 2b. From a computer with Node: `npx wrangler pages deploy . --project-name crystal-burrow` run inside the `game` folder.
-3. In the Pages project: **Settings → Bindings → Add → KV namespace**, variable name `SCORES`, namespace `crystal-burrow-scores`. Redeploy after adding it.
-4. **Custom domains → Set up a custom domain** → `boulder.figaroprojects.com`. If figaroprojects.com is already on this Cloudflare account, the DNS record is added for you.
+## Setup (Workers & Pages → Create → Import a repository)
+1. Pick `legros-afk/boulder`. Keep the deploy command `npx wrangler deploy` and leave the build command empty.
+2. The first deploy creates the KV store for the leaderboard (binding `SCORES`) by itself.
+3. In the Worker: **Settings → Domains & Routes → Add → Custom domain** → `boulder.figaroprojects.com`.
+
+Every push to `main` deploys again automatically.
 
 ## How the leaderboard works
 - Top 50, 3 capital letters per name, one list per calendar month (UTC). On the 1st the new month starts empty; old months expire after about 400 days.
