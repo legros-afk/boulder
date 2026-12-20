@@ -47,7 +47,6 @@ li:nth-child(1)::before{content:"1";color:var(--acc)}
 li .n{letter-spacing:.12em;color:var(--ink)}li .l{color:var(--soft);font-size:13px;text-align:right}li .s{text-align:right;color:var(--cy)}
 li.me{background:#ff4fa344;outline:2px solid var(--hot)}
 .empty{color:var(--soft);font-size:15px;padding:10px 4px}
-footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font-size:13px}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -99,7 +98,6 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
     <p class="empty" id="lbEmpty">Loading scores…</p>
   </aside>
 </main>
-<footer>Version 1, made for Henry to redesign. Levels, colours and sounds are first guesses.</footer>
 
 <script>
 {
@@ -592,8 +590,8 @@ addEventListener('keyup',e=>{if(e.code in KEYS){const d=KEYS[e.code],k=held.inde
 addEventListener('blur',()=>{held.length=0;if(state==='play')state='pause'});
 function toggleMute(){muted=!muted;$('bMute').textContent=muted?'Sound off':'Sound on'}
 $('bMute').addEventListener('click',()=>{audio();toggleMute()});
-function toggleFull(){const el=$('game');try{if(document.fullscreenElement)document.exitFullscreen();else el.requestFullscreen().catch(()=>{})}catch(e){}}
-$('bFull').addEventListener('click',toggleFull);
+function toggleFull(){const el=$('game'),d=document;try{if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else{const r=(el.requestFullscreen||el.webkitRequestFullscreen).call(el);r&&r.catch&&r.catch(()=>{$('tip').textContent='This browser blocked full screen. Try pressing F11 instead.'})}}catch(e){$('tip').textContent='This browser blocked full screen. Try pressing F11 instead.'}}
+$('bFull').addEventListener('click',e=>{toggleFull();e.currentTarget.blur()});
 document.addEventListener('fullscreenchange',()=>{$('bFull').textContent=document.fullscreenElement?'Exit full screen':'Full screen'});
 function newGame(){score=0;lives=3;lvl=0;loop=0;loadLevel(0);state='play';$('ovStart').hidden=true;$('ovName').hidden=true;$('game').scrollIntoView({block:'center'});cv.focus()}
 $('bStart').addEventListener('click',()=>{audio();newGame()});
