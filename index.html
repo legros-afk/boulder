@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Crystal Burrow</title>
-<meta name="claude:search" content="Crystal Burrow is a colourful cave-digging puzzle game for the browser. You steer Pip the miner cat with the arrow keys, dig through soil, dodge falling rocks and spiky buzzers, and collect crystals to open the exit portal. A monthly top 50 leaderboard with three-letter names sits beside the neon cave. It plays like classic boulder-and-gem digging arcade games.">
+<meta name="claude:search" content="Crystal Burrow is a colourful cave-digging puzzle game for the browser. You steer Bob the Miner, a cat in mining gear, with the arrow keys, dig through soil, dodge falling rocks and spiky buzzers, and collect crystals to open the exit portal. A monthly top 50 leaderboard with three-letter names sits beside the neon cave. It plays like classic boulder-and-gem digging arcade games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -51,7 +51,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
 <body>
 <header>
   <h1>Crystal Burrow</h1>
-  <p>Dig with Pip the miner cat, grab the crystals, open the portal, and don't get squashed.</p>
+  <p>Dig with Bob the Miner,, grab the crystals, open the portal, and don't get squashed.</p>
 </header>
 <main>
   <section class="box">
@@ -85,7 +85,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
       </form>
     </div>
     <div class="bar">
-      <span id="tip">Tip: a rock resting on Pip's hard hat is safe. A falling one is not.</span>
+      <span id="tip">Tip: a rock resting on Bob's hard hat is safe. A falling one is not.</span>
       <button class="ghost" id="bMute">Sound on</button>
     </div>
   </section>
@@ -101,7 +101,7 @@ footer{max-width:1280px;margin:0 auto;padding:0 20px 24px;color:var(--soft);font
 <script>
 {
 /* ---------- LEVELS: Henry can draw new ones here ----------
-   P = Pip (start)   . = soil      (space) = empty   # = brick wall
+   P = Bob (start)   . = soil      (space) = empty   # = brick wall
    O = rock          * = crystal   X = exit portal   B = buzzer
    A steel border is added round every level automatically. */
 const LEVELS=[
@@ -232,7 +232,7 @@ function explode(x,y,into){
   if(hitP)die();
 }
 function killPlayer(){if(dead)return;explode(px,py,' ');die()}
-function die(){if(dead)return;dead=true;sfx.die();lives--;hud();setTimeout(()=>{if(lives>0){msg('Ouch!','Pip got squashed. '+lives+(lives===1?' life':' lives')+' left.','Try again',()=>{loadLevel(lvl);state='play'})}else gameOver('Game over')},1300)}
+function die(){if(dead)return;dead=true;sfx.die();lives--;hud();setTimeout(()=>{if(lives>0){msg('Ouch!','Bob got squashed. '+lives+(lives===1?' life':' lives')+' left.','Try again',()=>{loadLevel(lvl);state='play'})}else gameOver('Game over')},1300)}
 function levelDone(){
   state='msg';const bonus=Math.ceil(timeLeft)*5;sfx.win();
   const from=score;score+=bonus;hud();
@@ -256,10 +256,10 @@ function drawTile(c,x,y,i){
   else if(c==='*'){const h=(animT*60+i*37)%360,s=1+Math.sin(animT*5+i)*.06;cx.save();cx.translate(X+20,Y+20);cx.scale(s,s);cx.fillStyle=`hsl(${h} 95% 60%)`;cx.beginPath();cx.moveTo(0,-16);cx.lineTo(13,-5);cx.lineTo(8,15);cx.lineTo(-8,15);cx.lineTo(-13,-5);cx.closePath();cx.fill();cx.fillStyle=`hsl(${h} 100% 82%)`;cx.beginPath();cx.moveTo(0,-16);cx.lineTo(6,-5);cx.lineTo(0,8);cx.lineTo(-6,-5);cx.closePath();cx.fill();if(Math.sin(animT*3+i*2)>.85){cx.fillStyle='#fff';cx.fillRect(-12,-14,3,9);cx.fillRect(-15,-11,9,3)}cx.restore()}
   else if(c==='X'){cx.save();cx.translate(X+20,Y+20);if(exitOpen){for(let k=4;k>0;k--){cx.fillStyle=`hsl(${(animT*120+k*50)%360} 90% ${40+k*8}%)`;cx.beginPath();cx.arc(0,0,k*4.5+Math.sin(animT*6+k)*1.5,0,7);cx.fill()}}else{cx.fillStyle='#3a3f5c';rr(-17,-19,34,38,8);cx.fill();cx.fillStyle='#1d2040';rr(-11,-13,22,28,6);cx.fill();cx.fillStyle='#ffd23f';cx.beginPath();cx.arc(5,2,2.5,0,7);cx.fill()}cx.restore()}
   else if(c==='B'){cx.save();cx.translate(X+20,Y+20);cx.rotate(animT*4);cx.fillStyle='#ff4fa3';cx.beginPath();for(let k=0;k<16;k++){const r=k%2?10:17,a=k*Math.PI/8;cx.lineTo(Math.cos(a)*r,Math.sin(a)*r)}cx.fill();cx.restore();cx.fillStyle='#fff';cx.beginPath();cx.arc(X+20,Y+20,7,0,7);cx.fill();cx.fillStyle='#2a1858';cx.beginPath();cx.arc(X+20+Math.cos(animT*2)*3,Y+20,3.5,0,7);cx.fill()}
-  else if(c==='P'&&!dead){drawPip(X,Y)}
+  else if(c==='P'&&!dead){drawBob(X,Y)}
 }
-function drawPip(X,Y){
-  /* Pip the miner cat: hard hat with lamp, overalls, pickaxe */
+function drawBob(X,Y){
+  /* Bob the Miner, a cat in mining gear,: hard hat with lamp, overalls, pickaxe */
   const walk=inputDir()>=0?Math.sin(animT*12)*1.5:0;
   cx.save();cx.translate(X+20,Y+22+walk*.5);cx.scale(face,1);
   // tail
