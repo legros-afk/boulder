@@ -15,3 +15,6 @@ Every push to `main` deploys again automatically.
 ## How the leaderboard works
 - Top 50, 3 capital letters per name, one list per calendar month (UTC). On the 1st the new month starts empty; old months expire after about 400 days.
 - Scores are sent by the browser, so a determined player could fake one. Fine for friends; if it becomes a problem we can add checks.
+
+## If pushes stop deploying
+Check github.com/settings/installations → Cloudflare Workers and Pages → Configure, and make sure the boulder repo is included. A build can also be started by hand in the Worker's **Deployments** tab.
