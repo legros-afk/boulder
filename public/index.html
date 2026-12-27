@@ -587,7 +587,7 @@ function draw(){
   for(const i of objs){const x=i%W,y=(i-x)/W,f=mv[i];let dx=x,dy=y;if(f>=0&&f!==i){const fx=f%W,fy=(f-fx)/W;dx=fx+(x-fx)*ease;dy=fy+(y-fy)*ease}drawTile(g[i],dx,dy,i)}
   for(const p of parts){cx.globalAlpha=Math.max(0,p.l);cx.fillStyle=p.c;cx.fillRect(p.x-3,p.y-3,6,6)}cx.globalAlpha=1;
   cx.restore();
-  if(state==='pause'){cx.fillStyle='#120a28b0';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#ffd23f';cx.font='700 48px Fredoka,sans-serif';cx.textAlign='center';cx.fillText('Paused',cv.width/2,cv.height/2);cx.font='600 20px Fredoka,sans-serif';cx.fillStyle='#c9b8ff';cx.fillText('Press P to carry on',cv.width/2,cv.height/2+36)}
+  if(state==='pause'){cx.fillStyle='#120a28b0';cx.fillRect(0,0,cv.width,cv.height);cx.fillStyle='#ffd23f';cx.font='700 48px Fredoka,sans-serif';cx.textAlign='center';cx.fillText('Paused',cv.width/2,cv.height/2);cx.font='600 20px Fredoka,sans-serif';cx.fillStyle='#c9b8ff';cx.fillText(phone?'Click the pause button to carry on':'Press P to carry on',cv.width/2,cv.height/2+36)}
 }
 function frame(t){
   const dt=Math.min(100,t-(last||t));last=t;animT+=dt/1000;
